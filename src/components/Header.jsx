@@ -9,6 +9,7 @@ import { useCategories } from "../pages/categories/hooks";
 
 import MegaMenu from "./MegaMenu";
 import logo from "../assets/logo.png";
+
 export default function Header() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -31,7 +32,8 @@ export default function Header() {
   const [search, setSearch] = useState("");
   const [userOpen, setUserOpen] = useState(false);
 
-  const catalogRef = useRef(null);
+  const desktopCatalogRef = useRef(null);
+  const mobileCatalogRef = useRef(null);
   const userRef = useRef(null);
 
   const user = meData?.data?.user;
@@ -43,7 +45,7 @@ export default function Header() {
 
   const currentLanguage = i18n.resolvedLanguage || i18n.language;
 
-  // Language
+  // LANGUAGE
   const changeLanguage = (lang) => {
     if (!["en", "tm", "ru"].includes(lang)) return;
 
@@ -51,10 +53,14 @@ export default function Header() {
     localStorage.setItem("lang", lang);
   };
 
-  // Close menus when clicking outside
+  // CLOSE MENUS WHEN CLICKING OUTSIDE
   useEffect(() => {
     const onDoc = (e) => {
-      if (catalogRef.current && !catalogRef.current.contains(e.target)) {
+      const insideCatalog =
+        desktopCatalogRef.current?.contains(e.target) ||
+        mobileCatalogRef.current?.contains(e.target);
+
+      if (!insideCatalog) {
         closeCatalog();
       }
 
@@ -70,7 +76,7 @@ export default function Header() {
     };
   }, [closeCatalog]);
 
-  // Search
+  // SEARCH
   const onSearch = (e) => {
     e.preventDefault();
 
@@ -79,34 +85,33 @@ export default function Header() {
     if (!value) return;
 
     navigate(`/products?search=${encodeURIComponent(value)}`);
+
     closeCatalog();
   };
 
-  // Logout
+  // LOGOUT
   const onLogout = () => {
     setUserOpen(false);
     logoutMutation.mutate();
   };
 
-  // Catalog toggle
+  // CATALOG TOGGLE
   const handleCatalogToggle = (e) => {
     e.stopPropagation();
     toggleCatalog();
   };
 
+  // CLOSE CATALOG AFTER SELECT
+  const handleCatalogSelect = () => {
+    setCatalogOpen(false);
+  };
+
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white">
       <div className="container-main">
-        {/* Main header row */}
+        {/* MAIN HEADER ROW */}
         <div className="flex min-h-[64px] items-center justify-between gap-2 sm:min-h-[72px] sm:gap-4">
-          {/* Logo */}
-          {/* <Link
-            to="/"
-            className="shrink-0 text-xl font-extrabold tracking-tight text-primary sm:text-2xl"
-          >
-            TECHSTORE
-          </Link> */}
-
+          {/* LOGO */}
           <Link
             to="/"
             aria-label="Online Sowda - Home"
@@ -119,8 +124,11 @@ export default function Header() {
             />
           </Link>
 
-          {/* Desktop catalog */}
-          <div className="relative hidden shrink-0 md:block" ref={catalogRef}>
+          {/* DESKTOP CATALOG */}
+          <div
+            className="relative hidden shrink-0 md:block"
+            ref={desktopCatalogRef}
+          >
             <button
               type="button"
               onClick={handleCatalogToggle}
@@ -135,14 +143,14 @@ export default function Header() {
               open={catalogOpen}
               categories={categories}
               onClose={closeCatalog}
-              onSelect={() => setCatalogOpen(false)}
+              onSelect={handleCatalogSelect}
             />
           </div>
 
-          {/* Desktop search */}
+          {/* DESKTOP SEARCH */}
           <form
             onSubmit={onSearch}
-            className="relative hidden max-w-[560px] flex-1 sm:block"
+            className="relative hidden min-w-0 max-w-[560px] flex-1 md:block"
           >
             <input
               type="text"
@@ -161,9 +169,9 @@ export default function Header() {
             </button>
           </form>
 
-          {/* Actions */}
+          {/* ACTIONS */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:gap-3">
-            {/* Desktop language */}
+            {/* DESKTOP LANGUAGE */}
             <div className="hidden gap-1 lg:flex">
               {["en", "tm", "ru"].map((lang) => {
                 const isActive = currentLanguage?.startsWith(lang);
@@ -187,7 +195,7 @@ export default function Header() {
               })}
             </div>
 
-            {/* User */}
+            {/* USER */}
             {user ? (
               <div className="relative" ref={userRef}>
                 <button
@@ -215,7 +223,7 @@ export default function Header() {
 
                 {userOpen && (
                   <div className="absolute right-0 top-full z-50 mt-2 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-mega">
-                    {/* My Orders */}
+                    {/* MY ORDERS */}
                     <Link
                       to="/orders"
                       onClick={() => setUserOpen(false)}
@@ -237,7 +245,7 @@ export default function Header() {
 
                     <div className="border-t border-slate-100" />
 
-                    {/* Logout */}
+                    {/* LOGOUT */}
                     <button
                       type="button"
                       disabled={logoutMutation.isPending}
@@ -285,7 +293,7 @@ export default function Header() {
               </button>
             )}
 
-            {/* Cart */}
+            {/* CART */}
             <button
               type="button"
               onClick={openCart}
@@ -315,10 +323,10 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Mobile and tablet search/catalog row */}
-        <div className="flex items-center gap-2 pb-3 sm:hidden">
-          {/* Mobile catalog */}
-          <div className="relative shrink-0" ref={catalogRef}>
+        {/* MOBILE AND TABLET SEARCH / CATALOG */}
+        <div className="flex items-center gap-2 pb-3 md:hidden">
+          {/* MOBILE CATALOG */}
+          <div className="relative min-w-0 shrink-0" ref={mobileCatalogRef}>
             <button
               type="button"
               onClick={handleCatalogToggle}
@@ -327,6 +335,7 @@ export default function Header() {
               className="flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover"
             >
               <span>☰</span>
+
               <span className="max-w-[85px] truncate">
                 {t("header.catalog")}
               </span>
@@ -336,11 +345,11 @@ export default function Header() {
               open={catalogOpen}
               categories={categories}
               onClose={closeCatalog}
-              onSelect={() => setCatalogOpen(false)}
+              onSelect={handleCatalogSelect}
             />
           </div>
 
-          {/* Mobile search */}
+          {/* MOBILE SEARCH */}
           <form onSubmit={onSearch} className="relative min-w-0 flex-1">
             <input
               type="text"
